@@ -2,6 +2,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": null,
+  "crons": [
+    { "path": "/api/keepalive", "schedule": "17 3 * * *" }
+  ],
   "rewrites": [
     { "source": "/hom-nay", "destination": "/index.html" },
     { "source": "/tra-cuu", "destination": "/index.html" },
