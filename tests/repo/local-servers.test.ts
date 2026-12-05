@@ -23,7 +23,8 @@ describe('legacy server used by the parity script', () => {
     mkdirSync(join(root, 'tests', 'legacy'), { recursive: true });
     writeFileSync(join(root, 'tests', 'legacy', 'witches_tarot.legacy.html'), '<!doctype html>legacy');
     writeFileSync(join(root, 'witches_tarot.html'), 'stale root copy');
-    writeFileSync(join(root, 'tarot.db'), 'db');
+    mkdirSync(join(root, 'static'));
+    writeFileSync(join(root, 'static', 'tarot.db'), 'db');
     writeFileSync(join(root, '.env'), 'SECRET=1');
     writeFileSync(join(root, 'test.ipynb'), '{"key":"sk-"}');
     mkdirSync(join(root, 'Data'));

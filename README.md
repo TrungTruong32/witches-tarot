@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://tt-witches-tarot.vercel.app"><img src="icon-192.png" width="96" height="96" alt="Logo Witches Tarot – trăng khuyết và ngôi sao"></a>
+<a href="https://tt-witches-tarot.vercel.app"><img src="static/icon-192.png" width="96" height="96" alt="Logo Witches Tarot – trăng khuyết và ngôi sao"></a>
 
 # Witches Tarot — Trải bài Tarot online, diễn giải bằng AI
 
@@ -136,7 +136,7 @@ api/               ai.js (AI miễn phí), readings.js (lưu trải bài), llm.j
 
 | Lệnh | Việc |
 |---|---|
-| `npm run dev` | Dev server Vite (dữ liệu bài phục vụ từ gốc repo theo danh sách trắng) |
+| `npm run dev` | Dev server Vite (dữ liệu bài phục vụ từ `static/` theo danh sách trắng) |
 | `npm run check` | typecheck + lint (0 cảnh báo) + test — CI chạy lệnh này |
 | `npm run build` | Build `dist/` + chép dữ liệu tĩnh + sinh service worker (cần dữ liệu bài ở máy) |
 | `node scripts/smoke-flows.mjs [BASE]` | Smoke trên dev server, hoặc trên `BASE` có sẵn |
@@ -145,7 +145,7 @@ api/               ai.js (AI miễn phí), readings.js (lưu trải bài), llm.j
 | `node scripts/parity-screens.mjs [màn]` | So ảnh bản cũ ↔ bản React |
 | `node scripts/deploy-preview.mjs` · `node scripts/deploy-prod.mjs` | Deploy từ máy lên Vercel Preview / Production (prod chỉ từ `main`) |
 
-**Dữ liệu bài là riêng tư, không có trong repo** (`tarot.db`, `card_en.json`, `la-bai/`, `Data/*`). Vì vậy CI chỉ chạy `npm run check`, còn deploy chỉ chạy từ máy chủ dự án: `vercel deploy` tải thư mục làm việc (có dữ liệu bài, lọc bằng `.vercelignore`) lên và Vercel chạy `npm run build`. Hướng dẫn vận hành (key AI, Supabase, chống spam, CSP): **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)**.
+**Dữ liệu bài là riêng tư, không có trong repo** (`static/tarot.db`, `static/card_en.json`, `static/la-bai/`, `Data/*`). Vì vậy CI chỉ chạy `npm run check`, còn deploy chỉ chạy từ máy chủ dự án: `vercel deploy` tải thư mục làm việc (có dữ liệu bài, lọc bằng `.vercelignore`) lên và Vercel chạy `npm run build`. Hướng dẫn vận hành (key AI, Supabase, chống spam, CSP): **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)**.
 
 ## 🙏 Ghi công
 

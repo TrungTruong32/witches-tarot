@@ -21,7 +21,8 @@ from pathlib import Path
 
 SITE = 'https://tt-witches-tarot.vercel.app'
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / 'la-bai'
+STATIC = ROOT / 'static'  # tệp tĩnh của web (phục vụ ở gốc URL)
+OUT = STATIC / 'la-bai'
 TODAY = date.today().isoformat()
 
 DECKS = {  # tên bộ trong tarot.db → (slug URL, tên hiển thị, mô tả ngắn)
@@ -119,7 +120,7 @@ def section(h, text):
 
 
 def main():
-    db = sqlite3.connect(ROOT / 'tarot.db')
+    db = sqlite3.connect(STATIC / 'tarot.db')
     db.row_factory = sqlite3.Row
     if OUT.exists():  # chỉ xoá các thư mục do script tạo, giữ seo.css
         for d in OUT.iterdir():
@@ -226,10 +227,10 @@ def main():
 
     # --- sitemap + robots ---
     sm = '\n'.join(f'  <url><loc>{SITE}{u}</loc><lastmod>{TODAY}</lastmod></url>' for u in urls)
-    (ROOT / 'sitemap.xml').write_text(
+    (STATIC / 'sitemap.xml').write_text(
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{sm}\n</urlset>\n', encoding='utf-8')
-    (ROOT / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {SITE}/sitemap.xml\n', encoding='utf-8')
-    print(f'✓ {len(urls)} URL → la-bai/, sitemap.xml, robots.txt')
+    (STATIC / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {SITE}/sitemap.xml\n', encoding='utf-8')
+    print(f'✓ {len(urls)} URL → static/la-bai/, static/sitemap.xml, static/robots.txt')
 
 
 if __name__ == '__main__':

@@ -1,6 +1,6 @@
 # `vercel deploy` (từ máy) tải thư mục làm việc lên theo file này, rồi Vercel chạy `npm run build` trên máy chủ.
 # KHÔNG liệt kê thứ build cần: src/, tests/ (tsc -b), scripts/ (copy-static, build-sw, app-version), index.html,
-# vite.config.ts, tsconfig*, package*.json, api/, shared/ và dữ liệu bài ở gốc (tarot.db, card_en.json, sky.json, la-bai/…).
+# vite.config.ts, tsconfig*, package*.json, api/, shared/ và static/ (tarot.db, card_en.json, sky.json, la-bai/, icon…).
 
 # Bí mật — Vercel KHÔNG dùng .gitignore khi có file này, nên phải liệt kê lại
 .env

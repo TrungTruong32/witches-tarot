@@ -3,7 +3,7 @@ import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'Data', 'la-bai', 'local', 'tests/legacy/*.html', '.superpowers', '.vercel', '.codegraph'] },
+  { ignores: ['dist', 'node_modules', 'Data', 'static/la-bai', 'local', 'tests/legacy/*.html', '.superpowers', '.vercel', '.codegraph'] },
   // Code mới (TypeScript) — luật chặt
   {
     files: ['src/**/*.{ts,tsx}', 'shared/**/*.ts', 'tests/**/*.ts', 'api/**/*.ts', 'vite.config.ts'],

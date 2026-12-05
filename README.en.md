@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://tt-witches-tarot.vercel.app"><img src="icon-192.png" width="96" height="96" alt="Witches Tarot logo – crescent moon and star"></a>
+<a href="https://tt-witches-tarot.vercel.app"><img src="static/icon-192.png" width="96" height="96" alt="Witches Tarot logo – crescent moon and star"></a>
 
 # Witches Tarot — Free Online Tarot Reading with AI
 
@@ -145,7 +145,7 @@ api/               ai.js (free AI), readings.js (saved readings), llm.js / img.j
 
 | Command | What |
 |---|---|
-| `npm run dev` | Vite dev server (card data served from the repo root through an allowlist) |
+| `npm run dev` | Vite dev server (card data served from `static/` through an allowlist) |
 | `npm run check` | typecheck + lint (0 warnings) + tests — what CI runs |
 | `npm run build` | Builds `dist/`, copies static data, generates the service worker (needs local card data) |
 | `node scripts/smoke-flows.mjs [BASE]` | Smoke on the dev server, or on an existing `BASE` |
@@ -154,7 +154,7 @@ api/               ai.js (free AI), readings.js (saved readings), llm.js / img.j
 | `node scripts/parity-screens.mjs [screen]` | Legacy ↔ React screenshot diff |
 | `node scripts/deploy-preview.mjs` · `node scripts/deploy-prod.mjs` | Local deploy to Vercel Preview / Production (prod only from `main`) |
 
-**Card data is private and not in this repository** (`tarot.db`, `card_en.json`, `la-bai/`, `Data/*`). For that reason CI runs only `npm run check`, while deploys run only from the owner's machine: `vercel deploy` uploads the working tree (card data included, filtered by `.vercelignore`) and Vercel runs `npm run build`. Operations notes (AI keys, Supabase, anti-spam, CSP; in Vietnamese): **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)**.
+**Card data is private and not in this repository** (`static/tarot.db`, `static/card_en.json`, `static/la-bai/`, `Data/*`). For that reason CI runs only `npm run check`, while deploys run only from the owner's machine: `vercel deploy` uploads the working tree (card data included, filtered by `.vercelignore`) and Vercel runs `npm run build`. Operations notes (AI keys, Supabase, anti-spam, CSP; in Vietnamese): **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)**.
 
 ## 🙏 Credits
 

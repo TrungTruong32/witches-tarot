@@ -1,8 +1,11 @@
-// Tệp dữ liệu ở gốc repo được phép phục vụ khi chạy local (dev server + script so ảnh).
-// Danh sách trắng: mọi thứ khác ở gốc (.env, test.ipynb, Data/, .git/…) không bao giờ được phục vụ.
+// Tệp tĩnh của web nằm trong static/ (STATIC_DIR) nhưng được phục vụ ở gốc URL (/tarot.db, /icon-192.png…).
+// Danh sách trắng: mọi thứ khác (.env, test.ipynb, Data/, .git/…) không bao giờ được phục vụ.
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
+
+/** Thư mục (tính từ gốc repo) chứa tệp tĩnh của web: dữ liệu bài, ảnh, icon, manifest, sitemap/robots, la-bai/. */
+export const STATIC_DIR = 'static';
 
 export const ROOT_STATIC = /^\/(tarot\.db|card_en\.json|sky\.json|cardback\.png|cardback-witches\.webp|icon-[\w-]+\.png|apple-touch-icon\.png|manifest\.webmanifest|og-image\.jpg)$/;
 
@@ -26,7 +29,7 @@ export function serveLegacy(root, port, extra = {}) {
       res.setHeader('Content-Type', x.type);
       return res.end(x.body);
     }
-    const f = p === '/' ? join(root, LEGACY_HTML) : join(root, p);
+    const f = p === '/' ? join(root, LEGACY_HTML) : join(root, STATIC_DIR, p);
     if ((p !== '/' && !ROOT_STATIC.test(p)) || !existsSync(f) || statSync(f).isDirectory()) {
       res.statusCode = 404;
       return res.end();

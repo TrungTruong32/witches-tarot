@@ -2,12 +2,13 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { existsSync, createReadStream } from 'node:fs';
-import { ROOT_STATIC } from './scripts/root-static.mjs';
+import { ROOT_STATIC, STATIC_DIR } from './scripts/root-static.mjs';
 import { resolve, extname } from 'node:path';
 import { computeAppVersion } from './scripts/app-version.mjs';
 
-// Dữ liệu bài & ảnh nằm ở gốc repo (git-ignored, deploy từ máy). Khi chạy dev, phục vụ thẳng từ gốc (danh sách trắng);
-// khi build, scripts/copy-static.mjs chép chúng vào dist/.
+// Tệp tĩnh của web (dữ liệu bài, ảnh, icon, SEO) nằm trong static/ nhưng được phục vụ ở GỐC URL (/tarot.db…).
+// Khi chạy dev, phục vụ thẳng từ static/ (danh sách trắng); khi build, scripts/copy-static.mjs chép chúng vào dist/.
+// index.html / CSS tham chiếu /static/… (manifest, apple-touch-icon, cardback.png) → Vite băm vào /assets như trước.
 const MIME: Record<string, string> = {
   '.db': 'application/octet-stream', '.json': 'application/json', '.png': 'image/png',
   '.webp': 'image/webp', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json',
@@ -21,7 +22,7 @@ function serveRootStatic(): Plugin {
       server.middlewares.use((req, res, next) => {
         const path = (req.url || '').split('?')[0] ?? '';
         if (!ROOT_STATIC.test(path)) return next();
-        const file = resolve(__dirname, '.' + path);
+        const file = resolve(__dirname, STATIC_DIR + path);
         if (!existsSync(file)) return next();
         res.setHeader('Content-Type', MIME[extname(file)] || 'application/octet-stream');
         createReadStream(file).pipe(res);

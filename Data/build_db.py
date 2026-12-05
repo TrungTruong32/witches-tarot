@@ -12,7 +12,7 @@ missing fields become ''. If y_nghia_xuoi still contains the "Ý nghĩa" marker 
 tarot.vn scrape format), it is split -> description goes to mo_ta_hinh_anh, meaning
 stays in y_nghia_xuoi. Clean decks without the marker are left untouched.
 
-Output: ../tarot.db (project root) with a `deck` column, so the static HTML can
+Output: ../static/tarot.db (served at /tarot.db) with a `deck` column, so the static HTML can
 filter by deck on Vercel.
 """
 import glob
@@ -24,7 +24,7 @@ import sqlite3
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE_JSON = os.path.join(HERE, "witches_tarot_with_images.json")
 DECKS_DIR = os.path.join(HERE, "decks")
-OUT = os.path.join(HERE, "..", "tarot.db")
+OUT = os.path.join(HERE, "..", "static", "tarot.db")
 
 FIELDS = [
     "bo", "so", "ten", "url",

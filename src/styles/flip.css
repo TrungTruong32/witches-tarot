@@ -3,7 +3,7 @@
     .flip-inner { position: relative; width: 100%; aspect-ratio: 300 / 525; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.2,.8,.2,1); }
     .flip.revealed .flip-inner { transform: rotateY(180deg); }
     .flip-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
-    :root { --cardback: #141019 url('/cardback.png') center / cover no-repeat; }
+    :root { --cardback: #141019 url('/static/cardback.png') center / cover no-repeat; }
     .flip-front, .riffle-card, .spread-flip .sff.front { background: var(--cardback); }
     .cb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 10px; margin-top: 10px; }
     .cb-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 4px 8px; border-radius: 12px; background: transparent; border: 1px solid transparent; color: var(--muted); font-size: .72rem; }
