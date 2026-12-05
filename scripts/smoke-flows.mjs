@@ -156,21 +156,25 @@ try {
     await page.waitForFunction(() => document.querySelector('#aiOutput strong')?.textContent === 'chào');
   });
 
-  await step('Có/Không: AI trả phán quyết, hiện lá + giải thích', async () => {
+  await step('Có/Không: tự chạm chọn lá trên bánh xe, AI trả phán quyết, hiện lá + giải thích', async () => {
     aiReply = 'PHÁN QUYẾT: CÓ\nVì lá bài **ủng hộ**.';
     await page.goto(BASE + '/yes-no');
     await waitDb(page);
     await page.fill('#yesnoQ', 'Có nên đi không?');
     await page.click('#yesnoBtn');
+    await page.waitForSelector('#ynFan.spread .wcard');
+    await page.locator('#ynFan .wcard').nth(10).click({ force: true }); // người dùng tự chạm chọn một lá
     await page.waitForFunction(() => document.getElementById('ynVerdict')?.textContent === 'CÓ', null, { timeout: 15000 });
     expectEq(await page.getAttribute('#ynVerdict', 'class'), 'yn-verdict yes', 'verdict class');
   });
 
-  await step('Hiệu ứng đầy đủ (không giảm chuyển động): xào → dừng → máy tự bốc → chia vào bàn trải AI', async () => {
+  await step('Hiệu ứng đầy đủ (không giảm chuyển động): xào → dừng → máy tự bốc → chia vào bàn trải AI; Có/Không xào một vòng tự dừng', async () => {
     const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'no-preference', serviceWorkers: 'block' });
     await bypassRoute(ctx2);
     await watchCsp(ctx2);
     await stubVercel(ctx2);
+    await ctx2.route('**/api/ai', route =>
+      route.fulfill({ status: 200, headers: { 'content-type': 'text/plain; charset=utf-8', 'x-ai-provider': 'm', 'x-ai-remaining': '4' }, body: aiReply }));
     await ctx2.addInitScript(() => localStorage.setItem('tarotRitual', '0'));
     const p3 = await ctx2.newPage();
     watchErrors(p3, '(motion)');
@@ -186,6 +190,17 @@ try {
     expectEq(await p3.locator('#spreadList .spread-item').count(), 3, 'rows after deal');
     // danh sách hiện sau khi chia xong (bản cũ: lá cuối + 560 ms bay + 700 ms)
     await p3.waitForSelector('#spreadList:not(.pending)', { timeout: 5000 });
+    // Có/Không: xào đúng một vòng rồi tự dừng → bánh xe → tự chạm một lá → phán quyết
+    aiReply = 'PHÁN QUYẾT: KHÔNG\nChưa phải lúc.';
+    await p3.goto(BASE + '/yes-no');
+    await waitDb(p3);
+    await p3.click('#yesnoBtn');
+    await p3.waitForSelector('#ynOrbit.on .riffle-card');
+    await p3.waitForSelector('#ynFan.spread .wcard', { timeout: 8000 });
+    expectEq(await p3.getAttribute('#ynOrbit', 'class'), 'riffle', 'orbit stopped by itself');
+    await p3.waitForTimeout(1500); // bánh xe lăn ra xong
+    await p3.locator('#ynFan .wcard').nth(20).click({ force: true });
+    await p3.waitForFunction(() => document.getElementById('ynVerdict')?.textContent === 'KHÔNG', null, { timeout: 15000 });
     await ctx2.close();
   });
 

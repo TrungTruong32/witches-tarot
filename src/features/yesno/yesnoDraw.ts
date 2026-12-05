@@ -2,14 +2,14 @@
 // Phụ thuộc bên ngoài (rng, gọi AI) tiêm qua `deps` như interpret.ts; màn YesNo gọi với mặc định.
 import { cardText } from '../../core/cards';
 import { renderMarkdown } from '../../core/markdown';
-import type { Card, CardEnMap, Lang } from '../../core/types';
+import type { Card, CardEnMap, Lang, SpreadCard } from '../../core/types';
 import { firstSentence, localVerdict, parseVerdict, ynClass, yesNoMessages, type YnClass } from '../../core/yesno';
 import { pickLang } from '../../i18n/useT';
 import { chatComplete } from '../../services/ai/chat';
 import { isAbortError, type ProviderCtx } from '../../services/ai/providers';
 
 export interface YesNoDeps {
-  /** Ngẫu nhiên [0, 1): lần 1 chọn lá, lần 2 chọn chiều. */
+  /** Ngẫu nhiên [0, 1) cho xào bộ bài úp và chiều từng lá. */
   rng?: () => number;
   chat?: typeof chatComplete;
 }
@@ -21,11 +21,14 @@ export interface YesNoAnswer {
   why: Why;
 }
 
-/** Rút một lá trong bộ và chiều của nó (ngược khi rng < 0.5). Bộ rỗng → null. */
-export function drawYesNoCard(rows: Card[], rng: () => number = Math.random): { card: Card; rev: boolean } | null {
-  if (!rows.length) return null;
-  const card = rows[Math.floor(rng() * rows.length)] as Card;
-  return { card, rev: rng() < 0.5 };
+/** Bộ bài úp cho bánh xe: xào cả bộ, mỗi lá ngược khi rng < 0.5 (Yes/No tính phán quyết theo chiều nên mọi lá đều có thể ngược). */
+export function yesNoPool(rows: Card[], rng: () => number = Math.random): SpreadCard[] {
+  const all = rows.slice();
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [all[i], all[j]] = [all[j] as Card, all[i] as Card];
+  }
+  return all.map(c => ({ ...c, orientation: rng() < 0.5 ? 'nguoc' : 'xuoi' }));
 }
 
 /** Nghĩa theo chiều lá (thiếu thì từ khóa) — câu đầu của nó là lời giải khi không có AI. */

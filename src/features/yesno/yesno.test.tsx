@@ -15,19 +15,69 @@ beforeAll(async () => { db = openCardsDb(await makeDb(deckCards), await sqlJs())
 
 const W = 'Witches Tarot';
 const noAi = { ...initialState().aiSettings, freeAi: false, geminiKey: '', zenmuxKey: '', beeknoeeKey: '', ollamaKey: '' };
-/** rng: lần 1 chọn lá (index 0 = The Fool), lần 2 chọn chiều (rev khi < 0.5). */
-const fix = (rev: boolean) => { const seq = [0, rev ? 0.1 : 0.9]; let i = 0; return () => seq[i++ % 2] as number; };
+/** rng hằng: mọi lá ngược khi < 0.5 (thứ tự xào không quan trọng — test chạm đúng lá theo ảnh). */
+const fix = (rev: boolean) => () => (rev ? 0.1 : 0.9);
 
+let realMatchMedia: typeof window.matchMedia | undefined;
 beforeEach(() => {
   localStorage.clear();
+  // giảm chuyển động: bánh xe xòe ngay, lật + onDone đồng bộ khi chạm
+  realMatchMedia = window.matchMedia;
+  window.matchMedia = ((q: string) => ({ matches: q.includes('reduce'), addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   useApp.setState({ ...initialState(), db, decks: db.decks(), deck: W, dbStatus: 'ready', aiSettings: noAi });
 });
-afterEach(() => { setBurstSink(null); });
+afterEach(() => { setBurstSink(null); window.matchMedia = realMatchMedia as typeof window.matchMedia; });
 
-const draw = async () => { await act(async () => { fireEvent.click(document.getElementById('yesnoBtn')!); }); };
+/** Chạm lá The Fool trên bánh xe đang xòe. */
+const tapFool = async () => {
+  const fool = db.query({ deck: W })[0]!;
+  const wc = [...document.querySelectorAll<HTMLElement>('#ynFan .wcard')].find(el => el.querySelector('img')?.getAttribute('src') === fool.image_url)!;
+  await act(async () => { fireEvent.click(wc); });
+};
+/** Bấm "Rút một lá" rồi tự chạm chọn The Fool. */
+const draw = async () => {
+  await act(async () => { fireEvent.click(document.getElementById('yesnoBtn')!); });
+  await tapFool();
+};
 
 describe('YesNo', () => {
   const fool = () => db.query({ deck: W })[0]!;
+
+  it('the button opens a face-down wheel; nothing is drawn until the user taps a card', async () => {
+    render(<YesNo deps={{ rng: fix(false) }} />);
+    await act(async () => { fireEvent.click(document.getElementById('yesnoBtn')!); });
+    expect(document.getElementById('ynFan')!.style.display).toBe('block');
+    expect(document.querySelectorAll('#ynFan .wcard').length).toBe(db.query({ deck: W }).length);
+    expect(document.getElementById('ynPickStatus')!.textContent).toContain('(0/1)');
+    expect(document.getElementById('ynVerdict')).toBeNull();
+    await tapFool();
+    expect(document.getElementById('ynFan')!.style.display).toBe('none');
+    expect(document.getElementById('ynPickStatus')!.style.display).toBe('none');
+    expect(document.querySelector('.yn-card-name')!.textContent).toBe(fool().ten + ' (xuôi)');
+  });
+
+  it('full motion: shuffles one cycle (~3.4s), stops by itself, then opens the wheel', () => {
+    window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    (Element.prototype as unknown as { animate: unknown }).animate = vi.fn(() => ({ cancel: vi.fn() }));
+    try {
+      render(<YesNo deps={{ rng: fix(false) }} />);
+      act(() => { fireEvent.click(document.getElementById('yesnoBtn')!); });
+      expect(document.getElementById('ynOrbit')!.className).toBe('riffle on');
+      expect((document.getElementById('yesnoBtn') as HTMLButtonElement).disabled).toBe(true);
+      expect(document.getElementById('ynFan')!.style.display).toBe('none');
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(document.getElementById('ynOrbit')!.className).toBe('riffle on');
+      act(() => { vi.advanceTimersByTime(600); });
+      expect(document.getElementById('ynOrbit')!.className).toBe('riffle');
+      expect((document.getElementById('yesnoBtn') as HTMLButtonElement).disabled).toBe(false);
+      expect(document.getElementById('ynFan')!.style.display).toBe('block');
+      expect(document.getElementById('ynVerdict')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+      delete (Element.prototype as unknown as { animate?: unknown }).animate;
+    }
+  });
 
   it('without AI: local verdict and first sentence of the upright meaning', async () => {
     const deps: YesNoDeps = { rng: fix(false) };
@@ -96,6 +146,8 @@ describe('YesNo', () => {
     fireEvent.click(chip);
     expect(input.value).toBe(chip.dataset.qen);
     await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }); });
+    expect(document.getElementById('ynFan')!.style.display).toBe('block');
+    await tapFool();
     expect(document.getElementById('ynVerdict')).not.toBeNull();
   });
 
@@ -117,7 +169,8 @@ describe('YesNo', () => {
     render(<YesNo deps={deps} />);
     await draw();
     await draw();
-    expect(burst).toHaveBeenCalledTimes(2);
+    // mỗi lượt: một lần khi lá lật trên bánh xe, một lần khi lá hiện ở kết quả
+    expect(burst).toHaveBeenCalledTimes(4);
   });
 
   it('a late answer of an older draw does not overwrite the newer result', async () => {

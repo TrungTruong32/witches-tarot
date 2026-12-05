@@ -128,6 +128,16 @@ describe('startShuffle', () => {
     vi.advanceTimersByTime(10000);
     expect(el.innerHTML).toBe(before);
   });
+  it('cycles: 1 → stops by itself after the vortex (~3.4s) and calls onDone once', () => {
+    const el = mount('orbit');
+    const onDone = vi.fn();
+    startShuffle(el, 78, { cycles: 1, onDone });
+    vi.advanceTimersByTime(3000);
+    expect(onDone).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(600);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0); // không sang vòng riffle
+  });
   it('clamps N to 8..24', () => {
     const a = mount();
     startShuffle(a, 3).stop();

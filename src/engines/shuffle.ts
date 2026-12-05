@@ -19,8 +19,14 @@ const cancelAll = (anims: Animation[]) =>
     }
   });
 
+export interface ShuffleOpts {
+  /** Tự dừng sau đúng số vòng này (vòng 1 = xoáy ~3,4s, vòng 2 = riffle ~1,8s…) rồi gọi onDone. Bỏ trống = xào mãi tới khi stop(). */
+  cycles?: number;
+  onDone?(): void;
+}
+
 /** el = khung xoay (#orbit); thêm bánh xe hoàng đạo + N lá, N = clamp(deckSize, 8, 24). stop() dọn sạch timer/rAF/animation/âm thanh. */
-export function startShuffle(el: HTMLElement, deckSize: number): { stop(): void } {
+export function startShuffle(el: HTMLElement, deckSize: number, opts: ShuffleOpts = {}): { stop(): void } {
   el.innerHTML = zodiacWheelHTML();
   let stopped = false;
   let showRaf = requestAnimationFrame(() => {
@@ -95,14 +101,20 @@ export function startShuffle(el: HTMLElement, deckSize: number): { stop(): void 
   };
 
   const M = Math.ceil(N / 2);
+  /** Hết một vòng: đủ số vòng yêu cầu thì báo xong (không xào tiếp), không thì sang vòng sau. */
+  const next = () => {
+    loop.cycle++;
+    if (opts.cycles && loop.cycle >= opts.cycles) {
+      if (alive()) opts.onDone?.();
+      return;
+    }
+    run();
+  };
   const run = () => {
     if (!alive()) return;
     // Luân phiên: vòng chẵn = xoáy bay vòng, vòng lẻ = riffle
     if (loop.cycle % 2 === 0) {
-      vortexCycle(() => {
-        loop.cycle++;
-        run();
-      });
+      vortexCycle(next);
       return;
     }
     loop.anims = [];
@@ -174,8 +186,7 @@ export function startShuffle(el: HTMLElement, deckSize: number): { stop(): void 
         c.style.zIndex = String(10 + i);
       });
       cancelAll(loop.anims);
-      loop.cycle++;
-      run();
+      next();
     }, D);
   };
   run();
