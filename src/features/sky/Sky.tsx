@@ -8,6 +8,7 @@ import { pickLang, useT } from '../../i18n/useT';
 import { readColors } from '../../lib/themeColors';
 import { getJson, getStr, KEYS, setStr } from '../../services/storage';
 import { lastGps, rememberGps } from './gpsMemory';
+import { SkyToday } from './SkyToday';
 import { skyMapText } from './skyText';
 
 const LOCS = ['hcm', 'hanoi', 'danang', 'cantho', 'gps'];
@@ -137,30 +138,33 @@ export function Sky() {
   const tg = (on: boolean) => 'sky-tg' + (on ? ' on' : '');
 
   return (
-    <div className="panel">
-      <h3 style={{ marginTop: 0 }}>{t('sky.head')}</h3>
-      <div className="sky-controls">
-        <label htmlFor="skyLoc">{t('sky.location')}</label>
-        <select id="skyLoc" value={loc} onChange={onLoc}>
-          <option value="hcm">TP.HCM</option>
-          <option value="hanoi">Hà Nội</option>
-          <option value="danang">Đà Nẵng</option>
-          <option value="cantho">Cần Thơ</option>
-          <option value="gps">{t('sky.gps')}</option>
-        </select>
-        <button id="skyResetView" onClick={() => engineRef.current?.reset()}>{t('sky.reset')}</button>
+    <>
+      <SkyToday />
+      <div className="panel">
+        <h3 style={{ marginTop: 0 }}>{t('sky.head')}</h3>
+        <div className="sky-controls">
+          <label htmlFor="skyLoc">{t('sky.location')}</label>
+          <select id="skyLoc" value={loc} onChange={onLoc}>
+            <option value="hcm">TP.HCM</option>
+            <option value="hanoi">Hà Nội</option>
+            <option value="danang">Đà Nẵng</option>
+            <option value="cantho">Cần Thơ</option>
+            <option value="gps">{t('sky.gps')}</option>
+          </select>
+          <button id="skyResetView" onClick={() => engineRef.current?.reset()}>{t('sky.reset')}</button>
+        </div>
+        <div className="sky-controls" style={{ marginTop: 8 }}>
+          <button id="skyZoomOut" title="Thu nhỏ" onClick={() => engineRef.current?.zoomBy(1 / 1.2)}>－</button>
+          <button id="skyZoomIn" title="Phóng to" onClick={() => engineRef.current?.zoomBy(1.2)}>＋</button>
+          <button id="skyTgLines" className={tg(layers.lines)} onClick={() => toggle('lines')}>{t('sky.lines')}</button>
+          <button id="skyTgGrid" className={tg(layers.grid)} onClick={() => toggle('grid')}>{t('sky.grid')}</button>
+          <button id="skyTgBodies" className={tg(layers.bodies)} onClick={() => toggle('bodies')}>{t('sky.planets')}</button>
+          <button id="skyTgStars" className={tg(layers.starsOnly)} onClick={() => toggle('starsOnly')}>{t('sky.starsonly')}</button>
+          <button id="skyFull" title="Toàn màn hình" onClick={fullscreen}>{t('sky.full')}</button>
+        </div>
+        <div className="ai-hint" id="skyInfo" style={{ margin: '10px 0' }}>{typeof info === 'string' ? info : pick(info)}</div>
+        <div className="sky-stage" ref={stageRef}><canvas id="skyCanvas" ref={canvasRef}></canvas></div>
       </div>
-      <div className="sky-controls" style={{ marginTop: 8 }}>
-        <button id="skyZoomOut" title="Thu nhỏ" onClick={() => engineRef.current?.zoomBy(1 / 1.2)}>－</button>
-        <button id="skyZoomIn" title="Phóng to" onClick={() => engineRef.current?.zoomBy(1.2)}>＋</button>
-        <button id="skyTgLines" className={tg(layers.lines)} onClick={() => toggle('lines')}>{t('sky.lines')}</button>
-        <button id="skyTgGrid" className={tg(layers.grid)} onClick={() => toggle('grid')}>{t('sky.grid')}</button>
-        <button id="skyTgBodies" className={tg(layers.bodies)} onClick={() => toggle('bodies')}>{t('sky.planets')}</button>
-        <button id="skyTgStars" className={tg(layers.starsOnly)} onClick={() => toggle('starsOnly')}>{t('sky.starsonly')}</button>
-        <button id="skyFull" title="Toàn màn hình" onClick={fullscreen}>{t('sky.full')}</button>
-      </div>
-      <div className="ai-hint" id="skyInfo" style={{ margin: '10px 0' }}>{typeof info === 'string' ? info : pick(info)}</div>
-      <div className="sky-stage" ref={stageRef}><canvas id="skyCanvas" ref={canvasRef}></canvas></div>
-    </div>
+    </>
   );
 }

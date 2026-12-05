@@ -60,8 +60,13 @@ const ASTRO_GLYPHS: readonly [string, string][] = [
   ['thổ tinh', '♄'], ['thiên vương tinh', '♅'], ['hải vương tinh', '♆'], ['diêm vương tinh', '♇'],
 ];
 
+/** Khoá so khớp của trường chiem_tinh_hoc: "Cung Bạch Dương." → "bạch dương", "Thủy Tinh." → "thủy tinh". */
+export function astroKey(txt: string | null | undefined): string {
+  return String(txt || '').toLowerCase().normalize('NFC').replace(/^cung\s+/, '').replace(/\.$/, '').trim();
+}
+
 export function astroGlyph(txt: string | null | undefined): string {
-  const t = String(txt || '').toLowerCase().normalize('NFC').replace(/^cung\s+/, '').replace(/\.$/, '').trim();
+  const t = astroKey(txt);
   const hit = ASTRO_GLYPHS.find(([k]) => t === k);
   return (hit ? hit[1] : '✦') + '︎';
 }

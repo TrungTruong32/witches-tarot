@@ -14,3 +14,68 @@
     .sky-stage:fullscreen #skyCanvas { height: 100vh; }
     .sky-stage:-webkit-full-screen { width: 100vw; height: 100vh; }
     .sky-stage:-webkit-full-screen #skyCanvas { height: 100vh; }
+
+    /* Bầu trời hôm nay (trên bản đồ sao) — khung như .panel nhưng không dùng class .panel (test đối chiếu bản cũ chọn #skyView > .panel) */
+    .sky-today { background: var(--panel); border: 1px solid rgba(255,225,168,.14); border-radius: 18px; padding: 18px; margin-bottom: 18px;
+      backdrop-filter: blur(16px) saturate(1.15); -webkit-backdrop-filter: blur(16px) saturate(1.15);
+      box-shadow: 0 12px 44px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.06); }
+    .sky-today p { margin: 0; line-height: 1.55; }
+    .sk-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 14px; }
+    .sk-top h3 { margin: 0; }
+    .sky-today .time { color: var(--muted); font-size: .85rem; }
+    .sk-moon { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: center; padding: 14px; border-radius: 14px;
+      background: var(--section); border: 1px solid var(--border3); }
+    .sk-moon-art { width: 96px; height: 96px; display: block; }
+    .sk-moon-art svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--spark) 35%, transparent)); }
+    .sk-phase { font-size: 1.15rem; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .sk-hint { margin: 4px 0 2px !important; }
+    .sk-next { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: .9rem; color: var(--muted); }
+    .sk-next b { color: var(--text); }
+    .sk-pill { display: inline-block; font-size: .78rem; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 30%, transparent); border: 1px solid color-mix(in srgb, var(--accent2) 45%, transparent); }
+    .sk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    .sk-tile { padding: 14px; border-radius: 14px; background: var(--section); border: 1px solid var(--border3); display: flex; flex-direction: column; gap: 8px; }
+    .sk-tile-head { font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .sk-tile-head { min-height: 1.9rem; } .sk-tile-head .sk-glyph { line-height: 1; }
+    .sk-tile .sk-cards { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .sk-tile .sk-card { width: 100%; }
+    .sk-glyph { font-size: 1.25rem; color: var(--spark); width: 1.4em; text-align: center; flex: none; }
+    .sk-sign { font-weight: 700; white-space: nowrap; }
+    .sk-sign small { font-weight: 400; color: var(--muted); }
+    .sk-sign.el-fire { color: #ff9a6b; } .sk-sign.el-earth { color: #9fd38a; } .sk-sign.el-air { color: #9fd0ff; } .sk-sign.el-water { color: #8fb4ff; }
+    :root[data-theme="light"] .sk-sign.el-fire { color: #b8481c; } :root[data-theme="light"] .sk-sign.el-earth { color: #3f7a2c; }
+    :root[data-theme="light"] .sk-sign.el-air { color: #1f6aa8; } :root[data-theme="light"] .sk-sign.el-water { color: #2d4fa8; }
+    .sk-cards { display: flex; flex-wrap: wrap; gap: 8px; min-height: 85px; }
+    .sk-card { display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border-radius: 12px; text-align: left;
+      background: color-mix(in srgb, var(--btn) 70%, transparent); border: 1px solid var(--border2); max-width: 100%; min-height: 85px; }
+    .sk-card:hover { border-color: var(--accent2); }
+    .sk-card img, .sk-noimg { width: 44px; height: 73px; object-fit: cover; border-radius: 6px; flex: none; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+    .sk-noimg { display: grid; place-items: center; background: var(--input); color: var(--spark); }
+    .sk-card-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .sk-card-txt small { color: var(--muted); font-size: .8rem; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .sk-skel { width: 240px; padding: 0; background: color-mix(in srgb, var(--text) 6%, transparent); border-style: dashed; }
+    .sk-retro { margin-top: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, #ff9a6b 45%, transparent);
+      background: color-mix(in srgb, #ff9a6b 10%, transparent); }
+    .sk-retro ul { margin: 6px 0 0; padding-left: 18px; }
+    .sk-retro li { line-height: 1.55; }
+    .sk-sub { margin: 18px 0 8px; font-size: 1rem; }
+    .sk-planets { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .sk-planet { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; padding: 10px 12px;
+      border-radius: 14px; background: var(--section); border: 1px solid var(--border3); }
+    .sk-planet-main { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; min-width: 0; }
+    .sk-planet-name { display: flex; flex-direction: column; min-width: 0; }
+    .sk-planet-sign { display: flex; align-items: center; gap: 6px; justify-self: end; }
+    .sk-planet-name small { color: var(--muted); font-size: .8rem; }
+    .sk-rx { background: color-mix(in srgb, #ff9a6b 25%, transparent); border-color: color-mix(in srgb, #ff9a6b 60%, transparent); }
+    .sk-planet .sk-cards { min-height: 0; justify-content: flex-end; }
+    .sk-planet .sk-card { width: 340px; }
+    .sk-note { margin-top: 14px !important; font-size: .8rem; color: var(--muted); }
+    @media (max-width: 720px) {
+      .sk-grid { grid-template-columns: 1fr; }
+      .sk-moon { grid-template-columns: 72px 1fr; padding: 12px; }
+      .sk-moon-art { width: 72px; height: 72px; }
+      .sk-planet { grid-template-columns: 1fr; }
+      .sk-planet .sk-cards { justify-content: flex-start; }
+      .sk-card, .sk-planet .sk-card { width: 100%; }
+      .sky-today { padding: 14px; }
+    }

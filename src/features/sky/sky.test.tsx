@@ -2,6 +2,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SkyData } from '../../services/skyData';
 
@@ -56,7 +57,7 @@ afterEach(() => {
 });
 
 const renderSky = async () => {
-  const r = render(<div id="skyView"><Sky /></div>);
+  const r = render(<MemoryRouter><div id="skyView"><Sky /></div></MemoryRouter>);
   await act(async () => {});
   return r;
 };
