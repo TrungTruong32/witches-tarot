@@ -1,5 +1,6 @@
 // POST /api/ai — "AI miễn phí": người dùng chưa có key riêng vẫn được diễn giải ngay.
 // - Key (GEMINI_API_KEY, OLLAMA_API_KEY, OPENROUTER_API_KEY) chỉ nằm ở biến môi trường server; trình duyệt không bao giờ thấy.
+//   Mỗi biến có thể chứa nhiều key "k1,k2,k3" → xoay vòng; key nào hết hạn mức / lỗi thì tự chuyển key kế.
 //   Trình duyệt KHÔNG chọn được URL/model/key: server tự dựng request, tự giới hạn độ dài trả lời.
 // - Thứ tự: Gemini (Flash-Lite, free tier) → Ollama Cloud → OpenRouter (model :free, 50 lượt/ngày nếu chưa nạp $10).
 //   Provider nào lỗi / hết hạn mức / trả rỗng trước khi có chữ đầu tiên thì tự chuyển sang provider kế.
@@ -13,8 +14,11 @@ import { createHash } from 'node:crypto';
 import { json, clientIp, sameOrigin, limited, acquire, readText, fetchT } from './_guard.js';
 import { buildSystemPrompt } from '../shared/prompt.js';
 
-// Key trong env có thể bị dán kèm chú thích/khoảng trắng ("AIza... # ghi chú") → chỉ lấy từ đầu tiên, bỏ ngoặc kép
-const envKey = n => (String(process.env[n] || '').trim().replace(/^['"]|['"]$/g, '').split(/\s+/)[0] || '').replace(/[^!-~]/g, '');
+// Mỗi biến *_API_KEY có thể chứa NHIỀU key, cách nhau bằng dấu phẩy / chấm phẩy / khoảng trắng: "k1,k2,k3".
+// Bỏ "# chú thích" và ngoặc kép; chỉ giữ chuỗi trông giống key (≥ 16 ký tự in được) → chữ chú thích lọt vào không thành "key".
+// Lưu ý Gemini: hạn mức free tính theo Google Cloud PROJECT — các key cùng một project dùng chung hạn mức.
+const envKeys = n => [...new Set(String(process.env[n] || '').split(/\s+#/)[0]
+  .split(/[\s,;]+/).map(k => k.replace(/^['"]+|['"]+$/g, '').replace(/[^!-~]/g, '')).filter(k => k.length >= 16))];
 const envVal = n => String(process.env[n] || '').split(/\s+#/)[0].trim().replace(/^['"]|['"]$/g, '');
 const num = (v, d) => (Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : d);
 const DEVICE_DAILY = num(process.env.AI_DEVICE_DAILY, 10);
@@ -102,9 +106,13 @@ async function geminiModels() {
   if (GEMINI_MODELS_ENV.length) return GEMINI_MODELS_ENV;
   if (geminiCache.list && Date.now() - geminiCache.at < 6 * 3600000) return geminiCache.list;
   try {
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000',
-      { headers: { 'x-goog-api-key': envKey('GEMINI_API_KEY') }, signal: AbortSignal.timeout(8000) });
-    if (!r.ok) throw new Error('list ' + r.status);
+    let r;
+    for (const key of envKeys('GEMINI_API_KEY')) {         // key đầu lỗi (sai / bị khoá) → dò bằng key kế
+      r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000',
+        { headers: { 'x-goog-api-key': key }, signal: AbortSignal.timeout(8000) }).catch(() => null);
+      if (r && r.ok) break;
+    }
+    if (!r || !r.ok) throw new Error('list ' + (r && r.status));
     const names = ((await r.json()).models || [])
       .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
       .map(m => String(m.name || '').replace(/^models\//, ''))
@@ -131,25 +139,26 @@ function coolFor(err) {
     }
     return 65000;                                  // hết lượt/phút
   }
-  if (st === 402 || st === 403) return 3600000;   // cần trả phí / không có quyền
+  if (st === 401 || st === 402 || st === 403) return 3600000;   // key sai / cần trả phí / không có quyền
+  if (st === 400 && /api.?key/i.test(m)) return 3600000;        // Gemini báo key sai bằng 400 API_KEY_INVALID
   if (st === 404 || (st === 400 && /not (found|supported)/i.test(m))) return 6 * 3600000;   // model không tồn tại
   return 0;
 }
 
 const PROVIDERS = {
   gemini: {
-    key: () => envKey('GEMINI_API_KEY'),
+    keys: () => envKeys('GEMINI_API_KEY'),
     models: geminiModels,
     label: m => 'Gemini (' + m + ')',
-    async *stream(messages, signal, model) {
+    async *stream(messages, signal, model, key, tag) {
       const sys = messages.filter(m => m.role === 'system').map(m => m.content).concat(GUARD).join('\n\n');
       const contents = messages.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
       const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
         method: 'POST', signal,
-        headers: { 'content-type': 'application/json', 'x-goog-api-key': envKey('GEMINI_API_KEY') },
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents, generationConfig: { temperature: 0.9, maxOutputTokens: MAX_OUT } })
       });
-      if (!resp.ok) await fail(resp, 'Gemini[' + model + ']');
+      if (!resp.ok) await fail(resp, 'Gemini' + tag + '[' + model + ']');
       for await (const p of sseData(resp)) {
         try {
           const parts = JSON.parse(p)?.candidates?.[0]?.content?.parts || [];
@@ -159,18 +168,18 @@ const PROVIDERS = {
     }
   },
   ollama: {
-    key: () => envKey('OLLAMA_API_KEY'),
+    keys: () => envKeys('OLLAMA_API_KEY'),
     label: () => 'Ollama (' + OLLAMA_MODEL + ')',
     models: async () => [OLLAMA_MODEL],
-    async *stream(messages, signal) {
+    async *stream(messages, signal, model, key, tag) {
       const sys = messages.filter(m => m.role === 'system').map(m => m.content).concat(GUARD).join('\n\n');
       const msgs = [{ role: 'system', content: sys }, ...messages.filter(m => m.role !== 'system')];
       const resp = await fetch('https://ollama.com/api/chat', {
         method: 'POST', signal,
-        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + envKey('OLLAMA_API_KEY') },
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key },
         body: JSON.stringify({ model: OLLAMA_MODEL, messages: msgs, stream: true, options: { temperature: 0.9, num_predict: MAX_OUT } })
       });
-      if (!resp.ok) await fail(resp, 'Ollama');
+      if (!resp.ok) await fail(resp, 'Ollama' + tag);
       // NDJSON: mỗi dòng {message:{content, thinking}} — bỏ phần thinking, chỉ trả nội dung
       const reader = resp.body.getReader(), dec = new TextDecoder();
       let buf = '';
@@ -189,18 +198,18 @@ const PROVIDERS = {
     }
   },
   openrouter: {
-    key: () => envKey('OPENROUTER_API_KEY'),
+    keys: () => envKeys('OPENROUTER_API_KEY'),
     label: () => 'OpenRouter (' + OPENROUTER_MODEL + ')',
     models: async () => [OPENROUTER_MODEL],
-    async *stream(messages, signal) {
+    async *stream(messages, signal, model, key, tag) {
       const sys = messages.filter(m => m.role === 'system').map(m => m.content).concat(GUARD).join('\n\n');
       const resp = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST', signal,
-        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + envKey('OPENROUTER_API_KEY') },
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key },
         body: JSON.stringify({ model: OPENROUTER_MODEL, messages: [{ role: 'system', content: sys }, ...messages.filter(m => m.role !== 'system')],
           stream: true, temperature: 0.9, max_tokens: MAX_OUT })
       });
-      if (!resp.ok) await fail(resp, 'OpenRouter');
+      if (!resp.ok) await fail(resp, 'OpenRouter' + tag);
       for await (const p of sseData(resp)) {
         try {
           const j = JSON.parse(p);
@@ -213,11 +222,22 @@ const PROVIDERS = {
 };
 const ORDER = ['gemini', 'ollama', 'openrouter'];
 
-// Danh sách lượt thử: mọi model Gemini (đang không bị chờ) → Ollama → OpenRouter.
-// Nếu mọi model đều đang chờ thì vẫn thử hết (có thể hạn mức đã được reset sớm).
+// Danh sách lượt thử: mọi model Gemini × mọi key Gemini (đang không bị chờ) → Ollama (mọi key) → OpenRouter (mọi key).
+// Trong một provider: model ưu tiên được thử với TẤT CẢ key trước khi lùi sang model kế.
+// Key bắt đầu được xoay vòng theo từng request → chia đều hạn mức/phút giữa các key; key hết hạn mức/sai thì bị "chờ" riêng.
+// Nếu mọi lượt đều đang chờ thì vẫn thử hết (có thể hạn mức đã được reset sớm).
+const rr = {};                                         // provider → số request đã chia (trong RAM của instance)
 async function attemptList(ready) {
   const all = [];
-  for (const name of ready) for (const model of await PROVIDERS[name].models()) all.push({ name, model, id: name + ':' + model });
+  for (const name of ready) {
+    const keys = PROVIDERS[name].keys();
+    const start = (rr[name] = (rr[name] || 0) + 1) % keys.length;
+    const order = keys.map((_, i) => (start + i) % keys.length);
+    for (const model of await PROVIDERS[name].models()) for (const k of order) {
+      const tag = keys.length > 1 ? '#' + (k + 1) : '';        // chỉ số thứ tự key (1, 2, …), không bao giờ là key
+      all.push({ name, model, key: keys[k], tag, id: name + tag + ':' + model });
+    }
+  }
   const now = Date.now();
   const live = all.filter(a => !(cooldown.get(a.id) > now));
   return live.length ? live : all;
@@ -225,7 +245,7 @@ async function attemptList(ready) {
 
 export async function POST(req) {
   const sbUrl = process.env.SUPABASE_URL, sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const ready = ORDER.filter(p => PROVIDERS[p].key());
+  const ready = ORDER.filter(p => PROVIDERS[p].keys().length);
   if (!sbUrl || !sbKey || !ready.length) return json(503, { error: 'not_configured' });
   if (!sameOrigin(req)) return json(403, { error: 'forbidden' });
   const ip = clientIp(req) || 'unknown';
@@ -277,10 +297,10 @@ export async function POST(req) {
 
   // --- gọi lần lượt từng provider; chỉ "chốt" provider khi đã nhận được chữ đầu tiên ---
   const errors = [];
-  for (const { name, model, id } of await attemptList(ready)) {
+  for (const { name, model, key, tag, id } of await attemptList(ready)) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 45000);   // 45s chưa có chữ nào (model có bước suy nghĩ cần lâu hơn) → bỏ qua provider này
-    const it = PROVIDERS[name].stream(messages, ctrl.signal, model);
+    const it = PROVIDERS[name].stream(messages, ctrl.signal, model, key, tag);
     let first;
     try {
       first = await it.next();
@@ -308,7 +328,8 @@ export async function POST(req) {
     });
     return new Response(stream, { headers: {
       'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store',
-      'x-ai-provider': encodeURIComponent(PROVIDERS[name].label(model)),
+      'x-ai-provider': encodeURIComponent(PROVIDERS[name].label(model)),   // hiện cho người dùng xem
+      ...(tag ? { 'x-ai-key': tag } : {}),                                   // key thứ mấy đã trả lời (chỉ số thứ tự) — để chẩn đoán
       'x-ai-remaining': String(Math.max(0, DEVICE_DAILY - used)),
       // provider nào bị bỏ qua và vì sao (chỉ tên + mã lỗi, không chứa key) — để chẩn đoán
       ...(errors.length ? { 'x-ai-skipped': encodeURIComponent(errors.map(e => e.replace(/^(\S+)\s+HTTP\s+(\d+).*$/s, '$1:$2').slice(0, 60)).join(' | ')) } : {})
