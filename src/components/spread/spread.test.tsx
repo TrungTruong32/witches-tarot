@@ -81,7 +81,7 @@ describe('SpreadPicker', () => {
   it('the ‹ / › buttons scroll by 80% of the box width', () => {
     render(<SpreadPicker value="ppf" onChange={() => {}} />);
     const box = document.getElementById('spreadPicker')! as HTMLElement & { scrollBy: ReturnType<typeof vi.fn> };
-    box.scrollBy = vi.fn();
+    box.scrollBy = vi.fn() as unknown as typeof box.scrollBy;
     Object.defineProperty(box, 'clientWidth', { value: 500, configurable: true });
     fireEvent.click(document.querySelector('.picker-nav.prev')!);
     expect(box.scrollBy).toHaveBeenLastCalledWith({ left: -400, behavior: 'smooth' });

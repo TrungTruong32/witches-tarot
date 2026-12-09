@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-// @ts-expect-error — script .mjs không có file khai báo kiểu
 import { planPrune, parseKeep } from '../../scripts/prune-deployments.mjs';
 
 const d = (uid: string, created: number, target: string | null, state = 'READY') => ({ uid, created, target, state, url: uid + '.vercel.app' });
